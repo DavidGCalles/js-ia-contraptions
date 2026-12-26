@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#080d14" />
+  <title>FLUJOS</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #080d14; }
+    body { overscroll-behavior: none; }
+    button { font: inherit; }
+    .flow-app { min-height: 100vh; padding: 12px; color: #e2e8f0; background: #080d14; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .flow-shell { max-width: 1180px; margin: 0 auto; }
+    .flow-hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
+    .flow-title { display: flex; align-items: baseline; gap: 10px; }
+    .flow-title h1 { margin: 0; color: #f8fafc; font-size: 25px; letter-spacing: .12em; }
+    .flow-kicker { color: #64748b; font-size: 9px; letter-spacing: .14em; }
+    .flow-hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .flow-tick { color: #94a3b8; font-size: 11px; white-space: nowrap; }
+    .flow-button { border: 1px solid #334155; border-radius: 7px; padding: 6px 9px; color: #94a3b8; background: #111c29; font: inherit; font-size: 10px; cursor: pointer; }
+    .flow-button:hover { color: #e2e8f0; border-color: #64748b; }
+    .flow-button.active { color: #080d14; background: #67e8f9; border-color: #67e8f9; font-weight: 800; }
+    .flow-button.amber.active { color: #080d14; background: #fbbf24; border-color: #fbbf24; }
+    .flow-subhud { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin: 4px 0 6px; color: #64748b; font-size: 10px; }
+    .flow-objective { color: #94a3b8; }
+    .flow-event { min-height: 16px; margin: 0 0 8px; color: #67e8f9; font-size: 10px; line-height: 1.4; }
+    .flow-counts { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .flow-dot { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+    .flow-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; align-items: start; }
+    .flow-board-wrap { position: relative; overflow: hidden; min-width: 0; border: 1px solid #1e293b; border-radius: 12px; background: #0b1220; }
+    .flow-board { display: block; width: 100%; height: min(68vh, 580px); min-height: 380px; touch-action: none; user-select: none; cursor: grab; }
+    .flow-board:active { cursor: grabbing; }
+    .flow-board text { font-family: inherit; user-select: none; }
+    .flow-node { cursor: pointer; outline: none; }
+    .flow-node:active { cursor: pointer; }
+    .flow-node.is-selected .flow-node-ring { stroke: #f8fafc; stroke-dasharray: 4 4; }
+    .flow-node-energy { fill: #f8fafc; font-size: 18px; font-weight: 800; text-anchor: middle; }
+    .flow-node-icon { fill: #94a3b8; font-size: 13px; text-anchor: middle; }
+    .flow-node-label { fill: #94a3b8; font-size: 11px; font-weight: 800; text-anchor: middle; letter-spacing: .08em; }
+    .flow-edge { stroke: #263449; stroke-width: 2; }
+    .flow-channel-line { fill: none; stroke-width: 3; stroke-dasharray: 7 8; animation: flow-dash 1s linear infinite; }
+    .flow-close { cursor: pointer; }
+    .flow-close circle { fill: #111c29; stroke: #475569; stroke-width: 1; }
+    .flow-close text { fill: #cbd5e1; font-size: 14px; text-anchor: middle; dominant-baseline: central; }
+    .flow-side { display: grid; gap: 10px; min-width: 0; }
+    .flow-panel { padding: 11px; border: 1px solid #1e293b; border-radius: 10px; background: #0d1622; }
+    .flow-panel-title { margin-bottom: 8px; color: #64748b; font-size: 9px; letter-spacing: .14em; }
+    .flow-mode-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .flow-inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flow-inspector-name { font-size: 18px; font-weight: 900; }
+    .flow-inspector-owner { font-size: 9px; letter-spacing: .08em; }
+    .flow-meter { height: 5px; margin: 10px 0; overflow: hidden; border-radius: 99px; background: #1e293b; }
+    .flow-meter > div { height: 100%; border-radius: inherit; transition: width .2s ease; }
+    .flow-stats { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; color: #64748b; font-size: 10px; }
+    .flow-stats b { color: #cbd5e1; font-weight: 700; text-align: right; }
+    .flow-forecast { margin-top: 10px; padding-top: 8px; border-top: 1px solid #1e293b; color: #fbbf24; font-size: 10px; line-height: 1.4; }
+    .flow-help p { margin: 0 0 7px; color: #94a3b8; font-size: 10px; line-height: 1.45; }
+    .flow-help p:last-child { margin-bottom: 0; }
+    .flow-help b { color: #e2e8f0; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 7px 10px; color: #64748b; font-size: 9px; }
+    .flow-winner { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(8,13,20,.82); text-align: center; }
+    .flow-winner[hidden] { display: none; }
+    .flow-winner-card { max-width: 280px; padding: 22px; border: 1px solid #334155; border-radius: 14px; background: #111c29; }
+    .flow-winner-card h2 { margin: 0 0 8px; color: #f8fafc; font-size: 22px; letter-spacing: .08em; }
+    .flow-winner-card p { margin: 0 0 16px; color: #94a3b8; font-size: 11px; line-height: 1.5; }
+    .flow-view-controls { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 5px; }
+    .flow-view-controls .flow-button { background: rgba(17,28,41,.9); }
+    @keyframes flow-dash { to { stroke-dashoffset: -30; } }
+    @media (max-width: 800px) {
+      .flow-app { padding: 8px; }
+      .flow-layout { grid-template-columns: 1fr; }
+      .flow-board { height: 430px; min-height: 330px; }
+      .flow-side { grid-template-columns: 1fr 1fr; }
+      .flow-help { grid-column: 1 / -1; }
+      .flow-subhud { align-items: flex-start; flex-direction: column; gap: 4px; }
+    }
+    @media (max-width: 480px) {
+      .flow-hud { align-items: flex-start; flex-direction: column; }
+      .flow-hud-right { justify-content: flex-start; }
+      .flow-side { grid-template-columns: 1fr; }
+      .flow-board { height: 390px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flow-channel-line { animation: none; }
+      .flow-meter > div { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="flow-app">
+    <div class="flow-shell">
+      <header class="flow-hud">
+        <div class="flow-title">
+          <h1>FLUJOS</h1>
+          <span class="flow-kicker">HEREJÍA 02 / GRAFOS</span>
+        </div>
+        <div class="flow-hud-right">
+          <span class="flow-tick" id="tick">PULSO 000</span>
+          <button type="button" class="flow-button" data-speed="pause" aria-pressed="false">Pausa</button>
+          <button type="button" class="flow-button active" data-speed="2s" aria-pressed="true">2 s</button>
+          <button type="button" class="flow-button" data-speed="1s" aria-pressed="false">1 s</button>
+          <button type="button" class="flow-button" id="reset" aria-label="Reiniciar con el mismo mapa" title="Reiniciar con el mismo mapa">↻</button>
+          <button type="button" class="flow-button" id="new-map" aria-label="Generar mapa aleatorio">NUEVO MAPA</button>
+        </div>
+      </header>
+      <div class="flow-subhud">
+        <span class="flow-objective">Captura el generador rival. Los puntos avanzan del emisor al destino.</span>
+        <span class="flow-counts" id="counts"></span>
+      </div>
+      <div class="flow-event" id="event" aria-live="polite"></div>
+      <div class="flow-layout">
+        <div class="flow-board-wrap">
+          <svg class="flow-board" id="board" viewBox="0 0 760 520" role="img" aria-label="Tablero de Flujos">
+            <defs>
+              <pattern id="flow-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="#1e293b" />
+              </pattern>
+              <marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M0,0 L8,4 L0,8 z" fill="#67e8f9" />
+              </marker>
+              <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M0,0 L8,4 L0,8 z" fill="#fbbf24" />
+              </marker>
+            </defs>
+            <rect width="760" height="520" fill="url(#flow-grid)" />
+            <g id="board-content"></g>
+          </svg>
+          <div class="flow-view-controls">
+            <button type="button" class="flow-button" id="zoom-out" aria-label="Alejar">−</button>
+            <button type="button" class="flow-button" id="zoom-in" aria-label="Acercar">+</button>
+            <button type="button" class="flow-button" id="center">Centrar</button>
+          </div>
+          <div class="flow-winner" id="winner" hidden></div>
+        </div>
+        <aside class="flow-side">
+          <section class="flow-panel">
+            <div class="flow-panel-title">MODO</div>
+            <div class="flow-mode-buttons">
+              <button type="button" class="flow-button active" data-mode="ai">VS IA</button>
+              <button type="button" class="flow-button amber" data-mode="local">2 JUGADORES</button>
+            </div>
+          </section>
+          <section class="flow-panel">
+            <div class="flow-panel-title">INSPECTOR / 450 MS</div>
+            <div id="inspector"></div>
+          </section>
+          <section class="flow-panel flow-help">
+            <div class="flow-panel-title">CONTROLES</div>
+            <p><b>Clic</b> en tu nodo y después en un vecino: transfiere hasta 6⚡ (emisor mín. 1⚡); restan enemigos y alimentan aliados.</p>
+            <p><b>×</b> sobre un canal cierra el flujo · <b>Esc</b> cancela.</p>
+            <p><b>Rueda</b> zoom · arrastra el fondo para mover el mapa.</p>
+          </section>
+          <section class="flow-panel flow-legend">
+            <span><i class="flow-dot" style="background:#67e8f9"></i>TÚ / J1</span>
+            <span><i class="flow-dot" style="background:#fbbf24"></i>IA / J2</span>
+            <span>◇ GEN +4</span>
+            <span>○ NODO +2</span>
+            <span>CAP 60</span>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script>
+const CYAN = "#67e8f9";
+const AMBER = "#fbbf24";
+const NEUTRAL = "#64748b";
+const CAP = 60;
+const FLOW = 6;
+const GEN_PRODUCTION = 4;
+const NODE_PRODUCTION = 2;
+
+const SPEEDS = [
+  { id: "pause", label: "Pausa" },
+  { id: "2s", label: "2 s" },
+  { id: "1s", label: "1 s" }
+];
+
+const MAP_DEFAULTS = {
+  nodeCount: 9,
+  minDistance: 92,
+  entryDistance: 300
+};
+
+const ENTRY_POINTS = [
+  { x: 78, y: 100 }, { x: 78, y: 420 },
+  { x: 682, y: 100 }, { x: 682, y: 420 },
+  { x: 68, y: 260 }, { x: 692, y: 260 },
+  { x: 380, y: 72 }, { x: 380, y: 448 }
+];
+
+const FALLBACK_POSITIONS = [
+  { x: 76, y: 112 }, { x: 684, y: 408 },
+  { x: 220, y: 82 }, { x: 332, y: 238 }, { x: 176, y: 414 },
+  { x: 478, y: 118 }, { x: 552, y: 302 }, { x: 420, y: 442 },
+  { x: 642, y: 184 }, { x: 292, y: 350 }, { x: 604, y: 438 },
+  { x: 112, y: 282 }
+];
+
+function randomSeed() {
+  return Math.floor(Math.random() * 0xffffffff) >>> 0;
+}
+
+function mulberry32(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(items, rand) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function randomBetween(rand, min, max) {
+  return min + rand() * (max - min);
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function edgeKey(a, b) {
+  return [a, b].sort().join("|");
+}
+
+function buildMesh(nodes) {
+  const edges = new Map();
+  const add = (a, b) => {
+    if (a === b) return;
+    const key = edgeKey(a, b);
+    if (!edges.has(key)) {
+      const [first, second] = key.split("|");
+      edges.set(key, { id: key, a: first, b: second });
+    }
+  };
+
+  for (const node of nodes) {
+    const nearest = nodes
+      .filter(other => other.id !== node.id)
+      .sort((a, b) => distance(node, a) - distance(node, b))
+      .slice(0, 3);
+    nearest.forEach(other => add(node.id, other.id));
+  }
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    for (let j = i + 1; j < nodes.length; j += 1) {
+      const a = nodes[i];
+      const b = nodes[j];
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const radius = distance(a, b) / 2;
+      const blocked = nodes.some(node =>
+        node.id !== a.id && node.id !== b.id && distance(midpoint, node) < radius - 0.001
+      );
+      if (!blocked) add(a.id, b.id);
+    }
+  }
+  return [...edges.values()];
+}
+
+function meshComponents(nodes, edges, skipId = null) {
+  const adjacency = new Map(nodes.map(node => [node.id, []]));
+  for (const edge of edges) {
+    if (edge.id === skipId) continue;
+    adjacency.get(edge.a).push(edge.b);
+    adjacency.get(edge.b).push(edge.a);
+  }
+  const components = [];
+  const seen = new Set();
+  for (const node of nodes) {
+    if (seen.has(node.id)) continue;
+    const component = [];
+    const queue = [node.id];
+    seen.add(node.id);
+    while (queue.length) {
+      const id = queue.shift();
+      component.push(id);
+      for (const other of adjacency.get(id)) {
+        if (!seen.has(other)) {
+          seen.add(other);
+          queue.push(other);
+        }
+      }
+    }
+    components.push(component);
+  }
+  return components;
+}
+
+function repairMesh(nodes, edges) {
+  const result = [...edges];
+  const byId = Object.fromEntries(nodes.map(node => [node.id, node]));
+  for (let guard = 0; guard < nodes.length * nodes.length; guard += 1) {
+    let components = meshComponents(nodes, result);
+    if (components.length === 1) {
+      const bridge = result.find(edge => meshComponents(nodes, result, edge.id).length > 1);
+      if (!bridge) break;
+      components = meshComponents(nodes, result, bridge.id);
+    }
+    let best = null;
+    for (let i = 0; i < components.length; i += 1) {
+      for (let j = i + 1; j < components.length; j += 1) {
+        for (const a of components[i]) {
+          for (const b of components[j]) {
+            const key = edgeKey(a, b);
+            if (result.some(edge => edge.id === key)) continue;
+            const d = distance(byId[a], byId[b]);
+            if (!best || d < best.d) best = { a, b, key, d };
+          }
+        }
+      }
+    }
+    if (!best) break;
+    result.push({ id: best.key, a: best.a, b: best.b });
+  }
+  return result;
+}
+
+function generateLayout(rand, nodeCount, config) {
+  const entries = shuffle(ENTRY_POINTS, rand);
+  const generators = [];
+  for (const entry of entries) {
+    const candidate = {
+      x: clamp(entry.x + randomBetween(rand, -18, 18), 60, 700),
+      y: clamp(entry.y + randomBetween(rand, -18, 18), 60, 460)
+    };
+    if (generators.every(other => distance(other, candidate) >= config.entryDistance)) {
+      generators.push(candidate);
+    }
+    if (generators.length === 2) break;
+  }
+  if (generators.length < 2) return null;
+
+  const nodes = generators.map((position, index) => ({
+    id: index === 0 ? "g1" : "g2",
+    label: index === 0 ? "G1" : "G2",
+    kind: "gen",
+    ...position,
+    energy: 24
+  }));
+  let attempts = 0;
+  while (nodes.length < nodeCount && attempts < 600) {
+    attempts += 1;
+    const candidate = {
+      x: randomBetween(rand, 100, 660),
+      y: randomBetween(rand, 82, 438)
+    };
+    if (!nodes.every(node => distance(node, candidate) >= config.minDistance)) continue;
+    const index = nodes.length - 2;
+    nodes.push({
+      id: `n${index + 1}`,
+      label: String.fromCharCode(65 + index),
+      kind: "node",
+      ...candidate,
+      energy: 5 + Math.floor(rand() * 12)
+    });
+  }
+  return nodes.length === nodeCount ? nodes : null;
+}
+
+function generateMap(seed, options = {}) {
+  const normalizedSeed = seed >>> 0;
+  const config = {
+    nodeCount: clamp(Math.round(options.nodeCount ?? MAP_DEFAULTS.nodeCount), 6, 12),
+    minDistance: options.minDistance ?? MAP_DEFAULTS.minDistance,
+    entryDistance: options.entryDistance ?? MAP_DEFAULTS.entryDistance
+  };
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const rand = mulberry32((normalizedSeed + attempt * 0x9e3779b9) >>> 0);
+    const nodes = generateLayout(rand, config.nodeCount, {
+      ...config,
+      minDistance: Math.max(64, config.minDistance - attempt * 2)
+    });
+    if (!nodes) continue;
+    return { nodes, edges: repairMesh(nodes, buildMesh(nodes)), config };
+  }
+
+  const nodes = FALLBACK_POSITIONS.slice(0, config.nodeCount).map((position, index) => {
+    const isGenerator = index < 2;
+    return {
+      id: isGenerator ? (index === 0 ? "g1" : "g2") : `n${index - 1}`,
+      label: isGenerator ? (index === 0 ? "G1" : "G2") : String.fromCharCode(65 + index - 2),
+      kind: isGenerator ? "gen" : "node",
+      ...position,
+      energy: isGenerator ? 24 : 5 + ((index * 7 + normalizedSeed) % 12)
+    };
+  });
+  return { nodes, edges: repairMesh(nodes, buildMesh(nodes)), config };
+}
+
+function productionFor(node) {
+  return node.kind === "gen" ? GEN_PRODUCTION : NODE_PRODUCTION;
+}
+
+function ownerColor(owner) {
+  if (owner === "cyan") return CYAN;
+  if (owner === "amber") return AMBER;
+  return NEUTRAL;
+}
+
+function ownerTag(owner, mode) {
+  if (mode === "local") return owner === "cyan" ? "J1" : "J2";
+  return owner === "cyan" ? "TÚ" : "IA";
+}
+
+function createGame(mode = "ai", options = {}) {
+  const seed = options.seed === undefined ? randomSeed() : options.seed >>> 0;
+  const map = generateMap(seed, options);
+  const nodes = map.nodes.map(node => ({
+    ...node,
+    owner: node.kind === "gen" ? (node.id === "g1" ? "cyan" : "amber") : null,
+    energy: node.kind === "gen" ? 24 : node.energy
+  }));
+  return {
+    mode,
+    nodes,
+    edges: map.edges,
+    flows: [],
+    tick: 0,
+    winner: null,
+    lastEvent: "Captura el generador rival.",
+    seed,
+    config: map.config
+  };
+}
+
+function areAdjacent(game, a, b) {
+  return game.edges.some(edge =>
+    (edge.a === a && edge.b === b) || (edge.a === b && edge.b === a)
+  );
+}
+
+function addFlow(game, sourceId, targetId, owner, force = false) {
+  if (game.winner || sourceId === targetId || owner !== "cyan" && owner !== "amber") return game;
+  const source = game.nodes.find(node => node.id === sourceId);
+  const target = game.nodes.find(node => node.id === targetId);
+  if (!source || !target || source.owner !== owner || !areAdjacent(game, sourceId, targetId)) return game;
+  if (!force && game.mode === "ai" && owner !== "cyan") return game;
+  const duplicate = game.flows.some(flow => flow.from === sourceId && flow.to === targetId);
+  if (duplicate) return game;
+  const flow = { id: `${sourceId}:${targetId}`, from: sourceId, to: targetId, owner };
+  return {
+    ...game,
+    flows: [...game.flows, flow],
+    lastEvent: `Canal ${source.label} → ${target.label}: transfiere hasta ${FLOW}⚡ por pulso.`
+  };
+}
+
+function closeFlow(game, flowId) {
+  if (!game.flows.some(flow => flow.id === flowId)) return game;
+  return {
+    ...game,
+    flows: game.flows.filter(flow => flow.id !== flowId),
+    lastEvent: "Canal cerrado."
+  };
+}
+
+function pulseGame(game) {
+  if (game.winner) return game;
+  const nodes = game.nodes.map(node => ({ ...node }));
+  const byId = Object.fromEntries(nodes.map(node => [node.id, node]));
+  nodes.forEach(node => {
+    node.energy = Math.min(CAP, node.energy + productionFor(node));
+  });
+
+  let flows = game.flows.map(flow => ({ ...flow }));
+  const captured = new Set();
+  const events = [];
+
+  for (const flow of flows) {
+    if (captured.has(flow.from) || captured.has(flow.to)) continue;
+    const source = byId[flow.from];
+    const target = byId[flow.to];
+    if (!source || !target || source.owner !== flow.owner) continue;
+
+    // El emisor vuelca sus puntos hacia delante y nunca baja de 1⚡.
+    const spent = Math.min(FLOW, Math.max(0, source.energy - 1));
+    if (spent <= 0) continue;
+    source.energy -= spent;
+
+    if (target.owner === flow.owner) {
+      // Canal hacia un aliado: lo alimenta.
+      target.energy = Math.min(CAP, target.energy + spent);
+      continue;
+    }
+
+    // Canal hacia un enemigo o nodo neutral: le resta puntos.
+    const damaged = Math.min(spent, Math.max(0, target.energy));
+    target.energy -= damaged;
+    if (target.energy <= 0) {
+      // El excedente avanza al nodo recién capturado, nunca vuelve atrás.
+      target.energy = Math.min(CAP, spent - damaged);
+      target.owner = flow.owner;
+      captured.add(target.id);
+      events.push(`${target.label} capturado por ${ownerTag(flow.owner, game.mode)}`);
+    }
+  }
+
+  // Si un nodo cambia de dueño, se cierran sus canales salientes antiguos.
+  flows = flows.filter(flow => {
+    const source = byId[flow.from];
+    return source && source.owner === flow.owner;
+  });
+  const cyanGenerator = byId.g2;
+  const amberGenerator = byId.g1;
+  const winner = cyanGenerator.owner === "cyan" ? "cyan" : amberGenerator.owner === "amber" ? "amber" : null;
+
+  return {
+    ...game,
+    nodes,
+    flows,
+    tick: game.tick + 1,
+    winner,
+    lastEvent: events.length ? events.join(" · ") : `Pulso ${game.tick + 1}: producción y flujos.`
+  };
+}
+
+function aiTurn(game) {
+  if (game.mode !== "ai" || game.winner) return game;
+  const candidates = [];
+  for (const source of game.nodes.filter(node => node.owner === "amber")) {
+    for (const edge of game.edges) {
+      const targetId = edge.a === source.id ? edge.b : edge.b === source.id ? edge.a : null;
+      if (!targetId) continue;
+      const target = game.nodes.find(node => node.id === targetId);
+      if (!target) continue;
+      if (game.flows.some(flow => flow.from === source.id && flow.to === target.id)) continue;
+      const score =
+        (target.owner === "cyan" ? 100 : 0) +
+        (target.kind === "gen" ? 35 : 0) +
+        (CAP - target.energy) * 2 +
+        source.energy * 0.05;
+      candidates.push({ source, target, score });
+    }
+  }
+  if (!candidates.length) return { ...game, lastEvent: "IA espera: no hay asalto disponible." };
+  candidates.sort((a, b) => b.score - a.score || a.target.id.localeCompare(b.target.id));
+  const chosen = candidates[0];
+  const next = addFlow(game, chosen.source.id, chosen.target.id, "amber", true);
+  return {
+    ...next,
+    lastEvent: `IA activa canal ${chosen.source.label} → ${chosen.target.label}.`
+  };
+}
+
+function captureForecast(game, nodeId) {
+  const node = game.nodes.find(item => item.id === nodeId);
+  if (!node || game.winner) return null;
+  const hostileIncoming = game.flows.filter(flow => flow.to === nodeId && flow.owner !== node.owner);
+  if (!hostileIncoming.length) return null;
+  const initialOwner = node.owner;
+  let simulated = game;
+  for (let pulse = 1; pulse <= 60; pulse += 1) {
+    simulated = pulseGame(simulated);
+    const current = simulated.nodes.find(item => item.id === nodeId);
+    if (current.owner !== initialOwner) return pulse;
+    if (simulated.winner) break;
+  }
+  return null;
+}
+
+function nodeStats(game, nodeId) {
+  const node = game.nodes.find(item => item.id === nodeId);
+  if (!node) return null;
+  const outgoing = game.flows.filter(flow => flow.from === nodeId).length;
+  const incoming = game.flows.filter(flow => flow.to === nodeId).length;
+  const friendlyIncoming = game.flows.filter(flow => flow.to === nodeId && flow.owner === node.owner).length;
+  const hostileIncoming = game.flows.filter(flow => flow.to === nodeId && flow.owner !== node.owner).length;
+  return {
+    production: productionFor(node),
+    outgoing,
+    incoming,
+    hostileIncoming,
+    balance: productionFor(node) - outgoing * FLOW + friendlyIncoming * FLOW - hostileIncoming * FLOW,
+    forecast: captureForecast(game, nodeId)
+  };
+}
+
+function flowGeometry(nodesById, flow) {
+  const source = nodesById[flow.from];
+  const target = nodesById[flow.to];
+  if (!source || !target) return null;
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  const x1 = source.x + ux * 40;
+  const y1 = source.y + uy * 40;
+  const x2 = target.x - ux * 40;
+  const y2 = target.y - uy * 40;
+  return { x1, y1, x2, y2, midX: (x1 + x2) / 2, midY: (y1 + y2) / 2 };
+}
+
+const $ = id => document.getElementById(id);
+const closest = (target, selector) => target && target.closest ? target.closest(selector) : null;
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  "\"": "&quot;",
+  "'": "&#39;"
+}[character]));
+
+let game = createGame("ai");
+let speed = "2s";
+let inspector = null;
+let selectedSource = null;
+let pan = { x: 0, y: 0 };
+let zoom = 1;
+let pressRef = null;
+let suppressClickRef = false;
+let panRef = null;
+let holdRef = null;
+let intervalRef = null;
+
+function ownerName(owner) {
+  if (!owner) return "NEUTRAL";
+  return ownerTag(owner, game.mode);
+}
+
+function canControl(node) {
+  return Boolean(node.owner && (game.mode === "local" || node.owner === "cyan"));
+}
+
+function renderBoard() {
+  const nodesById = Object.fromEntries(game.nodes.map(node => [node.id, node]));
+  const edges = game.edges.map(edge => {
+    const a = nodesById[edge.a];
+    const b = nodesById[edge.b];
+    if (!a || !b) return "";
+    return `<line class="flow-edge" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+  }).join("");
+  const flows = game.flows.map(flow => {
+    const geometry = flowGeometry(nodesById, flow);
+    if (!geometry) return "";
+    const color = ownerColor(flow.owner);
+    return `<g>
+      <line class="flow-channel-line" x1="${geometry.x1}" y1="${geometry.y1}" x2="${geometry.x2}" y2="${geometry.y2}" stroke="${color}" marker-end="url(#arrow-${flow.owner})" />
+      <g class="flow-close" data-flow-close="true" data-flow-id="${escapeHtml(flow.id)}" transform="translate(${geometry.midX} ${geometry.midY})" role="button" aria-label="Cerrar canal">
+        <circle r="10" />
+        <text>×</text>
+      </g>
+    </g>`;
+  }).join("");
+  const nodes = game.nodes.map(node => {
+    const color = ownerColor(node.owner);
+    const circumference = 2 * Math.PI * 34;
+    const ratio = Math.max(0, Math.min(1, node.energy / CAP));
+    const classes = ["flow-node", selectedSource === node.id ? "is-selected" : ""].filter(Boolean).join(" ");
+    const label = `${node.label}, ${ownerName(node.owner)}, ${node.energy} de ${CAP} energía`;
+    return `<g data-node-id="${node.id}" class="${classes}" transform="translate(${node.x} ${node.y})" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
+      <circle r="46" fill="transparent" />
+      <circle class="flow-node-ring" r="34" fill="#0d1622" stroke="#334155" stroke-width="2" />
+      <circle r="34" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${ratio * circumference} ${circumference}" transform="rotate(-90)" />
+      ${selectedSource === node.id ? '<circle class="flow-selection-ring" r="42" fill="none" stroke="#f8fafc" stroke-width="2" stroke-dasharray="5 5" pointer-events="none" />' : ""}
+      <circle r="25" fill="${color}" opacity=".08" />
+      <text class="flow-node-icon" y="-12">${node.kind === "gen" ? "◇" : "○"}</text>
+      <text class="flow-node-energy" y="10">${node.energy}</text>
+      <text class="flow-node-label" y="53">${node.label}</text>
+    </g>`;
+  }).join("");
+  const boardTransform = `translate(${pan.x + 380 * (1 - zoom)} ${pan.y + 260 * (1 - zoom)}) scale(${zoom})`;
+  const content = $("board-content");
+  content.setAttribute("transform", boardTransform);
+  content.innerHTML = edges + flows + nodes;
+}
+
+function renderInspector(nodesById) {
+  const inspectorNode = inspector ? nodesById[inspector] : null;
+  const stats = inspectorNode ? nodeStats(game, inspectorNode.id) : null;
+  if (!inspectorNode || !stats) {
+    $("inspector").innerHTML = '<div class="flow-help"><p>Haz clic en tu nodo y después en un vecino para crear un canal. Mantén pulsado 450 ms para el inspector.</p></div>';
+    return;
+  }
+  const forecast = stats.forecast
+    ? `Captura estimada en ${stats.forecast} pulso${stats.forecast === 1 ? "" : "s"}.`
+    : stats.hostileIncoming
+      ? "El asalto nocaptura en este horizonte."
+      : "Sin asalto hostil activo.";
+  $("inspector").innerHTML = `
+    <div class="flow-inspector-head">
+      <span class="flow-inspector-name" style="color:${ownerColor(inspectorNode.owner)}">${inspectorNode.label}</span>
+      <span class="flow-inspector-owner" style="color:${ownerColor(inspectorNode.owner)}">${ownerName(inspectorNode.owner)} · ${inspectorNode.kind === "gen" ? "GEN" : "NODO"}</span>
+    </div>
+    <div class="flow-meter"><div style="width:${inspectorNode.energy / CAP * 100}%;background:${ownerColor(inspectorNode.owner)}"></div></div>
+    <div class="flow-stats">
+      <span>Energía</span><b>${inspectorNode.energy} / ${CAP}</b>
+      <span>Producción</span><b>+${stats.production} / pulso</b>
+      <span>Sale por canales</span><b>${stats.outgoing}</b>
+      <span>Entra por canales</span><b>${stats.incoming}</b>
+      <span>Balance</span><b style="color:${stats.balance < 0 ? AMBER : CYAN}">${stats.balance > 0 ? "+" : ""}${stats.balance} / pulso</b>
+    </div>
+    <div class="flow-forecast">${forecast}</div>`;
+}
+
+function render() {
+  const nodesById = Object.fromEntries(game.nodes.map(node => [node.id, node]));
+  const cyanNodes = game.nodes.filter(node => node.owner === "cyan").length;
+  const amberNodes = game.nodes.filter(node => node.owner === "amber").length;
+  $("tick").textContent = `PULSO ${String(game.tick).padStart(3, "0")}`;
+  $("event").textContent = game.lastEvent;
+  $("counts").innerHTML = `<span><i class="flow-dot" style="background:${CYAN}"></i>${cyanNodes}</span><span><i class="flow-dot" style="background:${AMBER}"></i>${amberNodes}</span><span>${game.mode === "ai" ? "VS IA" : "2 JUGADORES"}</span>`;
+  document.querySelectorAll("[data-speed]").forEach(button => {
+    const active = button.dataset.speed === speed;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("[data-mode]").forEach(button => {
+    const active = button.dataset.mode === game.mode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  renderBoard();
+  renderInspector(nodesById);
+  if (game.winner) {
+    $("winner").innerHTML = `<div class="flow-winner-card"><h2 style="color:${ownerColor(game.winner)}">VICTORIA ${ownerName(game.winner)}</h2><p>Has capturado el generador rival en el pulso ${game.tick}.</p><button type="button" class="flow-button" data-new-map>mapa nuevo</button></div>`;
+    $("winner").hidden = false;
+  } else {
+    $("winner").hidden = true;
+    $("winner").innerHTML = "";
+  }
+}
+
+function clearHold() {
+  if (holdRef) window.clearTimeout(holdRef);
+  holdRef = null;
+}
+
+function schedule() {
+  if (intervalRef) window.clearInterval(intervalRef);
+  intervalRef = null;
+  if (speed === "pause" || game.winner) return;
+  intervalRef = window.setInterval(() => {
+    if (game.winner) return;
+    game = pulseGame(game);
+    if (game.mode === "ai" && !game.winner && game.tick % 2 === 0) game = aiTurn(game);
+    render();
+  }, speed === "1s" ? 1000 : 2000);
+}
+
+function reset(nextMode = game.mode, seed = game.seed) {
+  clearHold();
+  pressRef = null;
+  suppressClickRef = false;
+  panRef = null;
+  game = createGame(nextMode, { ...game.config, seed });
+  speed = "2s";
+  inspector = null;
+  selectedSource = null;
+  pan = { x: 0, y: 0 };
+  zoom = 1;
+  render();
+  schedule();
+}
+
+function newMap() {
+  reset(game.mode, randomSeed());
+}
+
+function changeMode(mode) {
+  if (mode !== game.mode) reset(mode);
+}
+
+function selectNode(node) {
+  if (game.winner) return;
+  const nodesById = Object.fromEntries(game.nodes.map(item => [item.id, item]));
+  if (!selectedSource) {
+    inspector = node.id;
+    if (canControl(node)) {
+      selectedSource = node.id;
+      game = { ...game, lastEvent: `Fuente ${node.label} seleccionada. Elige un nodo adyacente.` };
+    }
+    render();
+    return;
+  }
+  if (selectedSource === node.id) {
+    selectedSource = null;
+    game = { ...game, lastEvent: "Selección cancelada." };
+    render();
+    return;
+  }
+  const source = nodesById[selectedSource];
+  if (!source || !canControl(source)) {
+    selectedSource = null;
+    render();
+    return;
+  }
+  if (!areAdjacent(game, selectedSource, node.id)) {
+    game = { ...game, lastEvent: `${node.label} no es adyacente a ${source.label}.` };
+    render();
+    return;
+  }
+  const sourceId = selectedSource;
+  const currentSource = nodesById[sourceId];
+  selectedSource = null;
+  inspector = node.id;
+  if (!currentSource || currentSource.owner !== source.owner) {
+    game = { ...game, lastEvent: "La fuente ya no está bajo tu control." };
+  } else {
+    const next = addFlow(game, sourceId, node.id, source.owner);
+    game = next === game
+      ? { ...game, lastEvent: `No se puede transferir de ${source.label} a ${node.label}.` }
+      : next;
+  }
+  render();
+}
+
+function beginNode(event, node) {
+  if (game.winner) return;
+  event.stopPropagation();
+  suppressClickRef = false;
+  clearHold();
+  pressRef = { nodeId: node.id, x: event.clientX, y: event.clientY, moved: false, held: false };
+  if (canControl(node)) {
+    holdRef = window.setTimeout(() => {
+      if (!pressRef || pressRef.nodeId !== node.id) return;
+      pressRef.held = true;
+      inspector = node.id;
+      render();
+    }, 450);
+  } else {
+    inspector = node.id;
+  }
+}
+
+function moveBoard(event) {
+  if (pressRef) {
+    const press = pressRef;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) {
+      press.moved = true;
+      clearHold();
+    }
+  }
+  if (panRef) {
+    const start = panRef;
+    pan = { x: start.panX + event.clientX - start.x, y: start.panY + event.clientY - start.y };
+    render();
+  }
+}
+
+function endNode(event, node) {
+  event.stopPropagation();
+  clearHold();
+  const press = pressRef;
+  pressRef = null;
+  panRef = null;
+  suppressClickRef = Boolean(press && (press.nodeId !== node.id || press.held || press.moved));
+}
+
+function clickNode(event, node) {
+  event.stopPropagation();
+  const suppress = suppressClickRef;
+  suppressClickRef = false;
+  if (!suppress) selectNode(node);
+}
+
+function endBoard() {
+  clearHold();
+  pressRef = null;
+  suppressClickRef = false;
+  panRef = null;
+}
+
+function cancelBoard() {
+  endBoard();
+}
+
+function startPan(event) {
+  if (closest(event.target, "[data-node-id]") || closest(event.target, "[data-flow-close]")) return;
+  panRef = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
+  if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+}
+
+function requestCloseFlow(event, flowId) {
+  event.preventDefault();
+  event.stopPropagation();
+  game = closeFlow(game, flowId);
+  render();
+}
+
+function keyNode(event, node) {
+  if (event.key === "Escape") {
+    selectedSource = null;
+    inspector = null;
+    render();
+    return;
+  }
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  selectNode(node);
+}
+
+$("board").addEventListener("pointerdown", event => {
+  if (closest(event.target, "[data-flow-close]")) {
+    event.stopPropagation();
+    return;
+  }
+  const element = closest(event.target, "[data-node-id]");
+  if (element) {
+    const node = game.nodes.find(item => item.id === element.dataset.nodeId);
+    if (node) beginNode(event, node);
+    return;
+  }
+  startPan(event);
+});
+$("board").addEventListener("pointermove", moveBoard);
+$("board").addEventListener("pointerup", event => {
+  const element = closest(event.target, "[data-node-id]");
+  if (element) {
+    const node = game.nodes.find(item => item.id === element.dataset.nodeId);
+    if (node) endNode(event, node);
+    return;
+  }
+  endBoard();
+});
+$("board").addEventListener("pointercancel", cancelBoard);
+$("board").addEventListener("click", event => {
+  const close = closest(event.target, "[data-flow-close]");
+  if (close) {
+    requestCloseFlow(event, close.dataset.flowId);
+    return;
+  }
+  const element = closest(event.target, "[data-node-id]");
+  if (!element) return;
+  const node = game.nodes.find(item => item.id === element.dataset.nodeId);
+  if (node) clickNode(event, node);
+});
+$("board").addEventListener("keydown", event => {
+  const element = closest(event.target, "[data-node-id]");
+  if (!element) return;
+  const node = game.nodes.find(item => item.id === element.dataset.nodeId);
+  if (node) keyNode(event, node);
+});
+$("board").addEventListener("wheel", event => {
+  event.preventDefault();
+  zoom = clamp(zoom + (event.deltaY > 0 ? -0.1 : 0.1), 0.65, 1.8);
+  render();
+}, { passive: false });
+
+document.querySelectorAll("[data-speed]").forEach(button => {
+  button.addEventListener("click", () => {
+    speed = button.dataset.speed;
+    render();
+    schedule();
+  });
+});
+document.querySelectorAll("[data-mode]").forEach(button => {
+  button.addEventListener("click", () => changeMode(button.dataset.mode));
+});
+$("reset").addEventListener("click", () => reset());
+$("new-map").addEventListener("click", newMap);
+$("zoom-out").addEventListener("click", () => { zoom = clamp(zoom - 0.1, 0.65, 1.8); render(); });
+$("zoom-in").addEventListener("click", () => { zoom = clamp(zoom + 0.1, 0.65, 1.8); render(); });
+$("center").addEventListener("click", () => { pan = { x: 0, y: 0 }; zoom = 1; render(); });
+$("winner").addEventListener("click", event => {
+  if (closest(event.target, "[data-new-map]")) newMap();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && (selectedSource || inspector)) {
+    selectedSource = null;
+    inspector = null;
+    render();
+  }
+});
+
+render();
+schedule();
+  </script>
+</body>
+</html>
