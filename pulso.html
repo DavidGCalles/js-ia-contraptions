@@ -1,0 +1,1402 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#17132b" />
+  <title>PULSO</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: #05080d;
+      color: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #05080d; }
+    body {
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      background-image: radial-gradient(circle, rgba(103,232,249,.09) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { transform: scale(.98); }
+    #app {
+      width: 100%;
+      max-width: 560px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+    .screen {
+      min-height: calc(100vh - 24px);
+      min-height: calc(100dvh - 24px);
+      display: flex;
+      flex-direction: column;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(15,23,32,.96), rgba(7,12,18,.98));
+      border: 1px solid rgba(148,163,184,.18);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.24);
+    }
+    .eyebrow, .micro, .fine, .bar-help, .log summary {
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .eyebrow { font-size: 11px; color: #67e8f9; }
+    .micro { font-size: 10px; color: #64748b; }
+    .fine { font-size: 10px; line-height: 1.6; color: #64748b; }
+    h1, h2, p { margin: 0; }
+    h1 {
+      margin-top: 10px;
+      font-size: clamp(38px, 12vw, 66px);
+      line-height: .95;
+      letter-spacing: -.06em;
+      color: #f1f5f9;
+    }
+    h1 span { color: #fbbf24; }
+    h2 { margin-top: 8px; font-size: clamp(26px, 8vw, 40px); line-height: 1.05; color: #f1f5f9; }
+    .lead { margin-top: 14px; max-width: 46ch; font-size: 14px; line-height: 1.65; color: #94a3b8; }
+    .title-screen { justify-content: center; gap: 16px; padding: 18px 0; }
+    .rules { display: grid; gap: 8px; }
+    .rule {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+    .rule strong { color: #fbbf24; font-size: 18px; text-align: center; }
+    .rule b { color: #e2e8f0; }
+    .primary-button {
+      width: 100%;
+      min-height: 68px;
+      padding: 14px 18px;
+      border: 1px solid rgba(103,232,249,.65);
+      border-radius: 14px;
+      background: rgba(103,232,249,.10);
+      color: #a5f3fc;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-align: left;
+    }
+    .primary-button span { float: right; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { font-size: 12px; font-weight: 800; letter-spacing: .18em; color: #67e8f9; }
+    .icon-button {
+      width: 44px;
+      height: 44px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 20px;
+    }
+    .floor-track { display: flex; gap: 4px; margin-top: 10px; }
+    .floor-track i { display: block; flex: 1; height: 4px; border-radius: 99px; background: #1e293b; }
+    .floor-track i.on { background: #67e8f9; box-shadow: 0 0 8px rgba(103,232,249,.45); }
+    .combat-screen { gap: 8px; }
+    .loop-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 7px 10px;
+      font-size: 10px;
+      color: #64748b;
+    }
+    .loop-strip span.on { color: #67e8f9; font-weight: 800; }
+    .loop-strip b { color: #475569; }
+    .duel-card { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .duel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #cbd5e1; }
+    .duel-name { min-width: 0; overflow: hidden; font-weight: 800; color: #f1f5f9; white-space: nowrap; text-overflow: ellipsis; }
+    .accuracy { flex-shrink: 0; font-size: 9px; color: #fbbf24; }
+    .hp-track { height: 9px; overflow: hidden; border-radius: 99px; background: #1e293b; }
+    .hp-fill { height: 100%; border-radius: inherit; transition: width .25s ease; }
+    .duel-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+      font-size: 9px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .duel-meta span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .enemy-glyph { flex-shrink: 0; font-size: 18px; }
+    .action-bar {
+      position: relative;
+      height: 62px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #080d14;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .action-bar.player-bar { height: 82px; }
+    .action-bar.active { border-color: var(--bar-accent); box-shadow: 0 0 18px rgba(103,232,249,.12); }
+    .action-bar.idle { opacity: .38; }
+    .action-bar.player-bar.active { cursor: pointer; }
+    .action-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid rgba(148,163,184,.12);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .03em;
+      overflow: hidden;
+    }
+    .action-zone.unused {
+      border-right-color: rgba(148,163,184,.06);
+      background: repeating-linear-gradient(135deg, rgba(148,163,184,.055) 0 3px, transparent 3px 8px);
+    }
+    .action-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 2;
+      width: 4px;
+      background: #fff;
+      box-shadow: 0 0 14px var(--bar-accent);
+      will-change: left;
+    }
+    .enemy-bar { pointer-events: none; }
+    .bar-help { font-size: 9px; color: #64748b; text-align: center; }
+    .feedback {
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2px 8px;
+    }
+    .feedback strong { font-size: 20px; letter-spacing: .08em; }
+    .feedback span { margin-top: 3px; font-size: 10px; line-height: 1.45; color: #94a3b8; }
+    .log { border-top: 1px solid #1e293b; padding-top: 6px; }
+    .log summary { font-size: 9px; color: #475569; cursor: pointer; }
+    .log div { margin-top: 5px; font-size: 10px; line-height: 1.5; color: #64748b; }
+    .reward-screen, .end-screen { justify-content: center; gap: 14px; padding: 18px 0; }
+    .reward-screen { animation: reward-screen-in 420ms cubic-bezier(.2,.8,.2,1) both; }
+    .reward-grid { display: grid; gap: 9px; animation: reward-grid-in 420ms 70ms cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes reward-screen-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes reward-grid-in {
+      from { opacity: 0; transform: translateY(10px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reward-screen, .reward-grid { animation: none; }
+    }
+    .reward-card {
+      min-height: 104px;
+      padding: 14px;
+      border: 1px solid;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(15,23,32,.96), rgba(7,12,18,.98));
+      text-align: left;
+    }
+    .reward-card .kind { font-size: 9px; letter-spacing: .18em; color: var(--accent); }
+    .reward-card strong { display: block; margin-top: 7px; font-size: 16px; color: #f1f5f9; }
+    .reward-card p { margin-top: 6px; font-size: 11px; line-height: 1.5; color: #94a3b8; }
+    .reward-card .choose { display: block; margin-top: 10px; font-size: 10px; color: var(--accent); }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { padding: 12px; }
+    .stat span { display: block; font-size: 9px; letter-spacing: .12em; color: #64748b; }
+    .stat strong { display: block; margin-top: 5px; font-size: 22px; color: #67e8f9; }
+    .success { color: #34d399; }
+    .danger { color: #fb7185; }
+    .warning { color: #fbbf24; }
+    @media (min-width: 640px) {
+      #app { max-width: 760px; padding-left: 20px; padding-right: 20px; }
+      .reward-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .action-bar.player-bar { height: 92px; }
+    }
+    @media (max-height: 700px) {
+      .title-screen { justify-content: flex-start; }
+      .lead { margin-top: 10px; }
+      .rule { padding: 8px 10px; }
+      .combat-screen { gap: 6px; }
+      .loop-strip { padding: 5px 8px; }
+      .duel-card { padding: 8px 10px; gap: 5px; }
+      .action-bar { height: 52px; }
+      .action-bar.player-bar { height: 72px; }
+      .action-zone { font-size: 7px; }
+      .feedback { min-height: 40px; }
+      .feedback strong { font-size: 18px; }
+      .log { display: none; }
+    }
+    :root {
+      font-family: ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+      background: #17132b;
+      color: #f8f7ff;
+    }
+    html, body { background: #17132b; }
+    body {
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(125,211,252,.20), transparent 32%),
+        radial-gradient(circle at 88% 18%, rgba(196,181,253,.20), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(255,209,102,.12), transparent 38%);
+      background-size: auto;
+    }
+    #app { max-width: 600px; }
+    .panel {
+      background: linear-gradient(145deg, rgba(49,40,79,.92), rgba(36,29,61,.96));
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 24px;
+      box-shadow: 0 16px 40px rgba(10,7,25,.22);
+    }
+    .eyebrow, .micro, .fine, .bar-help, .log summary { letter-spacing: 0; text-transform: none; }
+    .eyebrow { color: #ffd166; font-size: 12px; font-weight: 700; }
+    .micro, .fine { color: #b9b2d0; }
+    h1 { margin-top: 4px; font-size: clamp(64px,20vw,108px); letter-spacing: -.08em; color: #fff; }
+    h1 span { color: #ffd166; }
+    h2 { font-size: clamp(30px,9vw,46px); letter-spacing: -.04em; }
+    .lead { color: #c9c4df; font-size: 15px; line-height: 1.5; }
+    .title-screen { gap: 20px; }
+    .title-hero { text-align: center; }
+    .hero-art { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 130px; }
+    .hero-art .creature-art { width: 130px; height: 104px; animation: float 3s ease-in-out infinite; }
+    .hero-art .creature-art:last-child { animation-delay: -1.5s; }
+    .hero-art .player-art { transform: rotate(-8deg); }
+    .hero-vs { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.1); color: #ffd166; font-size: 22px; }
+    .zone-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; color: #c9c4df; font-size: 12px; }
+    .zone-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .zone-legend b { font-size: 18px; }
+    .rules { gap: 10px; }
+    .rule { grid-template-columns: 42px 1fr; padding: 12px 14px; border-radius: 20px; font-size: 13px; color: #c9c4df; }
+    .rule strong { color: #ffd166; font-size: 24px; }
+    .rule b { color: #fff; }
+    .primary-button {
+      border: 0;
+      border-radius: 22px;
+      background: linear-gradient(135deg,#7dd3fc,#c4b5fd);
+      color: #21183b;
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 0;
+      box-shadow: 0 12px 28px rgba(125,211,252,.20);
+    }
+    .primary-button span { float: none; margin-left: 8px; }
+    .topbar .brand { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 18px; letter-spacing: 0; }
+    .brand-orb { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg,#7dd3fc,#ffd166); box-shadow: 0 0 16px rgba(125,211,252,.6); }
+    .icon-button { border: 1px solid rgba(255,255,255,.16); border-radius: 50%; background: rgba(255,255,255,.08); color: #fff; }
+    .floor-track { gap: 8px; margin: 2px 0 8px; }
+    .floor-track i { flex: 0 0 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.14); }
+    .floor-track i.on { background: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,.55); }
+    .combat-screen { gap: 10px; }
+    .loop-strip { border-radius: 999px; padding: 7px 14px; gap: 12px; }
+    .turn-dot { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.08); color: #b9b2d0; font-size: 17px; }
+    .turn-dot.on { color: #21183b; background: #7dd3fc; box-shadow: 0 0 16px rgba(125,211,252,.45); }
+    .turn-dot.enemy.on { background: #fb7185; }
+    .loop-strip b { color: #8f86aa; }
+    .duel-card { padding: 12px; border-radius: 24px; gap: 10px; }
+    .creature-row { display: flex; align-items: center; gap: 12px; }
+    .creature-art { display: block; width: 104px; height: 84px; flex: 0 0 auto; filter: drop-shadow(0 8px 12px rgba(10,7,25,.25)); }
+    .creature-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    .duel-head { font-size: 14px; color: #fff; }
+    .duel-name { text-transform: none; }
+    .accuracy-dots { display: flex; gap: 4px; }
+    .accuracy-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.16); }
+    .accuracy-dots i.on { background: #ffd166; box-shadow: 0 0 8px rgba(255,209,102,.45); }
+    .hp-track { height: 12px; background: rgba(255,255,255,.12); }
+    .duel-meta { font-size: 11px; color: #b9b2d0; text-transform: none; }
+    .enemy-glyph { font-size: 24px; }
+    .relic-dots { display: flex; gap: 5px; }
+    .relic-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .action-bar { height: 72px; border: 2px solid rgba(255,255,255,.12); border-radius: 22px; background: #241d3d; box-shadow: inset 0 2px 12px rgba(10,7,25,.25); }
+    .action-bar.player-bar { height: 94px; }
+    .action-bar.active { border-color: var(--bar-accent); box-shadow: 0 0 24px rgba(125,211,252,.18); }
+    .action-bar.idle { opacity: .58; }
+    .action-zone { border-right: 2px solid rgba(255,255,255,.12); font-size: 22px; }
+    .zone-symbol { line-height: 1; text-shadow: 0 2px 8px rgba(10,7,25,.25); }
+    .zone-label { display: none; }
+    .action-zone.unused { background: repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 4px,transparent 4px 10px); }
+    .action-marker { pointer-events: none; background: transparent; box-shadow: none; }
+    .action-marker::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%,-50%); border-radius: 50%; background: #fff; border: 4px solid var(--bar-accent); box-shadow: 0 0 20px var(--bar-accent); }
+    .action-marker::before { content: ""; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid var(--bar-accent); opacity: .35; }
+    .bar-help { font-size: 12px; color: #b9b2d0; }
+    .feedback {
+      min-height: 76px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 20px;
+      background: rgba(255,255,255,.06);
+    }
+    .feedback .feedback-turn {
+      margin: 0 0 2px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #b9b2d0;
+    }
+    .feedback strong { font-size: 26px; line-height: 1.1; letter-spacing: 0; }
+    .feedback .feedback-detail { margin-top: 4px; font-size: 13px; line-height: 1.35; color: #e2ddf2; }
+    .feedback-pulse strong { animation: result-pop 280ms cubic-bezier(.2,.8,.2,1) both; }
+    .feedback-pulse .feedback-detail { animation: result-fade 300ms ease both; }
+    .live-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+    .live-result { min-width: 0; padding: 6px 8px; border-radius: 14px; background: rgba(10,7,25,.18); }
+    .live-result.player { background: rgba(125,211,252,.07); }
+    .live-result.enemy { background: rgba(251,113,133,.07); }
+    .feedback .live-result-actor { display: block; margin: 0 0 2px; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #b9b2d0; }
+    .live-result strong { display: block; font-size: 20px; line-height: 1.1; }
+    .live-result .feedback-detail { display: block; margin-top: 3px; font-size: 11px; line-height: 1.25; }
+    .live-label { margin-left: 4px; font-size: 9px; font-weight: 800; letter-spacing: .08em; color: #b9b2d0; }
+    .reward-screen, .end-screen { gap: 18px; }
+    .reward-grid { gap: 12px; }
+    .reward-card { min-height: 154px; padding: 18px; border-radius: 24px; background: linear-gradient(145deg,rgba(49,40,79,.96),rgba(36,29,61,.96)); }
+    .reward-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 16px; color: var(--accent); background: rgba(255,255,255,.06); font-size: 28px; }
+    .reward-card .kind { display: none; }
+    .reward-card strong { margin-top: 0; font-size: 20px; color: #fff; }
+    .reward-card p { font-size: 13px; color: #c9c4df; }
+    .reward-card .choose { margin-top: 12px; font-size: 22px; }
+    .reward-footer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; background: rgba(255,255,255,.06); }
+    .reward-footer .creature-art { width: 58px; height: 48px; }
+    .reward-footer .hp-track { flex: 1; }
+    .stats { gap: 10px; }
+    .stat { border-radius: 20px; text-align: center; }
+    .stat span { font-size: 20px; letter-spacing: 0; color: #ffd166; }
+    .stat strong { font-size: 26px; color: #fff; }
+    .end-art { display: flex; justify-content: center; min-height: 130px; }
+    .end-art .creature-art { width: 150px; height: 120px; }
+    .end-orb { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%; font-size: 64px; background: rgba(255,255,255,.08); box-shadow: 0 0 40px rgba(255,209,102,.25); }
+    .success { color: #6ee7b7; }
+    .danger { color: #fb7185; }
+    .warning { color: #ffd166; }
+    .creature-row .creature-art {
+      transform-origin: 50% 100%;
+      animation: creature-bob 2.8s ease-in-out infinite;
+    }
+    .player-card .creature-row .creature-art { animation-duration: 3.2s; animation-delay: -1.2s; }
+    .creature-row .creature-art.fx-attack { animation: player-lunge 420ms cubic-bezier(.2,.8,.2,1) both; animation-delay: 0ms; }
+    .enemy-card .creature-row .creature-art.fx-attack { animation-name: enemy-lunge; }
+    .creature-row .creature-art.fx-hit { animation: creature-hit 360ms ease both; animation-delay: 0ms; }
+    .creature-row .creature-art.fx-guard { animation: creature-guard 420ms ease both; animation-delay: 0ms; }
+    .creature-row .creature-art.fx-fail { animation: creature-fail 360ms ease both; animation-delay: 0ms; }
+    .creature-row .creature-art.fx-dead { animation: creature-dead 650ms ease-in forwards; animation-delay: 0ms; }
+    @keyframes creature-bob {
+      0%,100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-5px) rotate(1deg); }
+    }
+    @keyframes player-lunge {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-18px) scale(1.08) rotate(-4deg); }
+      70% { transform: translateY(-8px) scale(1.03); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes enemy-lunge {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(18px) scale(1.08) rotate(4deg); }
+      70% { transform: translateY(8px) scale(1.03); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes creature-hit {
+      0%,100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-8px) rotate(-5deg); }
+      45% { transform: translateX(7px) rotate(4deg); }
+      70% { transform: translateX(-3px) rotate(-2deg); }
+    }
+    @keyframes creature-guard {
+      0%,100% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+    }
+    @keyframes creature-fail {
+      0%,100% { transform: translateX(0) rotate(0); }
+      25% { transform: translateX(-5px) rotate(-7deg); }
+      55% { transform: translateX(5px) rotate(7deg); }
+      80% { transform: translateX(-2px) rotate(-3deg); }
+    }
+    @keyframes creature-dead {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      30% { opacity: 1; transform: translateY(-10px) scale(1.06); }
+      100% { opacity: 0; transform: translateY(14px) scale(.72); }
+    }
+    @keyframes result-pop {
+      from { opacity: .4; transform: translateY(5px) scale(.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes result-fade {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float { 0%,100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+    @media (max-height: 700px) {
+      .title-screen { justify-content: flex-start; }
+      .hero-art { min-height: 92px; }
+      .hero-art .creature-art { width: 90px; height: 72px; }
+      .creature-art { width: 82px; height: 66px; }
+      .action-bar { height: 58px; }
+      .action-bar.player-bar { height: 76px; }
+      .feedback { min-height: 58px; padding: 6px 10px; }
+      .feedback strong { font-size: 22px; }
+      .feedback .feedback-detail { font-size: 12px; }
+      .reward-card { min-height: 132px; padding: 14px; }
+    }
+    @media (max-width: 420px), (max-height: 700px) {
+      .live-result { padding: 5px 6px; }
+      .live-result strong { font-size: 17px; }
+      .live-result .feedback-detail { font-size: 10px; }
+      .feedback .live-result-actor { font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-art .creature-art,
+      .creature-row .creature-art,
+      .feedback-pulse strong,
+      .feedback-pulse .feedback-detail { animation: none !important; }
+    }
+    /* Avatar arena */
+    .arena-screen { gap: 8px; }
+    .arena-topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+    .arena-brand { color: #fff; font-size: 13px; font-weight: 900; letter-spacing: .16em; }
+    .arena-restart {
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      font-size: 20px;
+    }
+    .arena-floors { display: flex; justify-content: center; gap: 7px; }
+    .arena-floors i { display: block; width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.14); }
+    .arena-floors i.on { background: #ffd166; box-shadow: 0 0 10px rgba(255,209,102,.55); }
+    .arena-field {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+      align-items: center;
+      justify-items: center;
+      gap: 18px;
+      min-height: 0;
+    }
+    .arena-field > .enemy-card { grid-column: 1; grid-row: 1; }
+    .arena-field > .player-card { grid-column: 3; grid-row: 1; }
+    .arena-pulse {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #b9b2d0;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+    .arena-pulse i { display: block; width: 6px; height: 6px; border-radius: 50%; background: #7dd3fc; box-shadow: 0 0 12px rgba(125,211,252,.55); animation: arena-pulse-dot 1.4s ease-in-out infinite; }
+    .arena-pulse i:last-child { background: #fb7185; box-shadow: 0 0 12px rgba(251,113,133,.55); animation-delay: -.7s; }
+    .combatant { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+    .avatar-stage {
+      position: relative;
+      display: block;
+      width: clamp(180px,30vw,250px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle,rgba(255,255,255,.045),transparent 66%);
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .avatar-stage[data-player-bar] { cursor: pointer; }
+    .avatar-stage[data-player-bar]:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 6px; }
+    .avatar-rings { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .hp-ring-bg, .clock-ring-bg { fill: none; }
+    .hp-ring-bg { stroke: rgba(255,255,255,.10); stroke-width: 10; }
+    .hp-ring { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .25s ease; }
+    .clock-ring-bg { stroke: rgba(255,255,255,.08); stroke-width: 14; }
+    .clock-sector { fill: none; stroke-width: 14; stroke-linecap: butt; opacity: .78; }
+    .clock-hand { pointer-events: none; }
+    .clock-hand line { stroke-width: 3; stroke-linecap: round; opacity: .9; }
+    .clock-hand circle { stroke: #241d3d; stroke-width: 2; }
+    .guard-halo { fill: none; stroke: #6ee7b7; stroke-width: 4; stroke-dasharray: 8 8; animation: guard-breathe 1.2s ease-in-out infinite; }
+    .avatar-art-wrap { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; }
+    .avatar-art-wrap .creature-art { width: 54%; height: 42%; flex: none; }
+    .avatar-caption { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 20px; max-width: 100%; color: #fff; font-size: 13px; }
+    .avatar-name { font-weight: 800; }
+    .avatar-state { color: var(--accent); font-size: 10px; font-weight: 800; }
+    .avatar-last { min-height: 16px; max-width: 230px; overflow-wrap: anywhere; text-align: center; font-size: 11px; line-height: 1.25; font-weight: 700; }
+    .avatar-float {
+      position: absolute;
+      left: 50%;
+      top: 20%;
+      z-index: 4;
+      pointer-events: none;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 900;
+      text-shadow: 0 3px 16px rgba(10,7,25,.65);
+      animation: avatar-float-up 650ms ease-out both;
+    }
+    .avatar-float.reflected { top: 32%; color: #6ee7b7; font-size: 21px; }
+    @keyframes arena-pulse-dot { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.2); } }
+    @keyframes guard-breathe { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes avatar-float-up {
+      0% { opacity: 0; transform: translate(-50%,8px) scale(.8); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%,-30px) scale(1.12); }
+    }
+    @media (max-width: 600px) {
+      .arena-field { grid-template-columns: 1fr; grid-template-rows: auto auto auto; gap: 6px; }
+      .arena-field > .enemy-card { grid-column: 1; grid-row: 1; }
+      .arena-field > .player-card { grid-column: 1; grid-row: 3; }
+      .arena-pulse { grid-column: 1; grid-row: 2; flex-direction: row; gap: 8px; }
+      .avatar-stage { width: min(62vw,210px); }
+      .avatar-caption { font-size: 12px; }
+      .avatar-last { min-height: 14px; font-size: 10px; }
+    }
+    @media (max-height: 700px) {
+      .arena-screen { gap: 4px; }
+      .arena-topbar { min-height: 32px; }
+      .arena-restart { width: 34px; height: 34px; }
+      .arena-field { gap: 4px; }
+      .avatar-stage { width: 150px; }
+      .avatar-caption { min-height: 16px; font-size: 11px; }
+      .avatar-last { min-height: 12px; font-size: 9px; }
+      .avatar-float { font-size: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .arena-pulse i, .guard-halo, .avatar-float { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    (() => {
+      "use strict";
+
+      const app = document.getElementById("app");
+      const CYAN = "#7dd3fc";
+      const AMBER = "#ffd166";
+      const ROSE = "#fb7185";
+      const GREEN = "#6ee7b7";
+      const PURPLE = "#c4b5fd";
+      const REWARD_TRANSITION_MS = 520;
+      const DEATH_TRANSITION_MS = 700;
+      const PLAYER_CYCLE_MS = 2000;
+      const PLAYER_TAP_COOLDOWN_MS = 220;
+      const ENEMY_START_MIN_MS = 350;
+      const ENEMY_START_MAX_MS = 600;
+      const ENEMY_DURATION_MIN_MS = 1200;
+      const ENEMY_DURATION_MAX_MS = 1600;
+
+      const ACTION_META = {
+        strong: { label: "Fuerte", tone: "amber" },
+        normal: { label: "Normal", tone: "cyan" },
+        guard: { label: "Guardia", tone: "green" },
+        fail: { label: "Fallo", tone: "red" }
+      };
+
+      const ZONE_COLORS = { strong: AMBER, normal: CYAN, guard: GREEN, fail: ROSE };
+      const ZONE_SYMBOLS = { strong: "✦", normal: "●", guard: "◆", fail: "×" };
+      let BAR_START = 5;
+      let BAR_END = 95;
+      let ZONES = [
+        { action: "fail", left: 5, width: 13, label: "FALLO" },
+        { action: "guard", left: 18, width: 10, label: "GUARDIA" },
+        { action: "normal", left: 28, width: 10, label: "NORMAL" },
+        { action: "strong", left: 38, width: 12, label: "FUERTE" },
+        { action: "normal", left: 50, width: 16, label: "NORMAL" },
+        { action: "guard", left: 66, width: 10, label: "GUARDIA" },
+        { action: "fail", left: 76, width: 19, label: "FALLO" }
+      ];
+      let UNUSED_ZONES = [
+        { left: 0, width: BAR_START },
+        { left: BAR_END, width: 100 - BAR_END }
+      ];
+      let STRONG_CENTER = 0.44;
+
+      function randomBetween(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function makeBarLayout() {
+        for (let attempt = 0; attempt < 80; attempt += 1) {
+          const unusedTotal = randomBetween(8, 12);
+          const unusedLeft = randomBetween(3, unusedTotal - 3);
+          const unusedRight = unusedTotal - unusedLeft;
+          const failTotal = randomBetween(30, 34);
+          const normalTotal = randomBetween(22, 26);
+          const strongTotal = randomBetween(10, 12);
+          const guardTotal = 100 - unusedTotal - failTotal - normalTotal - strongTotal;
+          if (guardTotal < 20) continue;
+
+          const failLeft = randomBetween(10, failTotal - 10);
+          const normalLeft = randomBetween(10, normalTotal - 10);
+          const guardLeft = randomBetween(10, guardTotal - 10);
+          const specs = [
+            { action: "fail", width: failLeft, label: "FALLO" },
+            { action: "guard", width: guardLeft, label: "GUARDIA" },
+            { action: "normal", width: normalLeft, label: "NORMAL" },
+            { action: "strong", width: strongTotal, label: "FUERTE" },
+            { action: "normal", width: normalTotal - normalLeft, label: "NORMAL" },
+            { action: "guard", width: guardTotal - guardLeft, label: "GUARDIA" },
+            { action: "fail", width: failTotal - failLeft, label: "FALLO" }
+          ];
+          let cursor = unusedLeft;
+          const zones = specs.map(spec => {
+            const zone = { action: spec.action, left: cursor, width: spec.width, label: spec.label };
+            cursor += spec.width;
+            return zone;
+          });
+          const asymmetric = Math.abs(failLeft - (failTotal - failLeft)) >= 2 ||
+            Math.abs(normalLeft - (normalTotal - normalLeft)) >= 2 ||
+            Math.abs(guardLeft - (guardTotal - guardLeft)) >= 2 ||
+            Math.abs(unusedLeft - unusedRight) >= 1;
+          if (!asymmetric) continue;
+
+          const strongZone = zones[3];
+          BAR_START = unusedLeft;
+          BAR_END = 100 - unusedRight;
+          ZONES = zones;
+          UNUSED_ZONES = [
+            { left: 0, width: unusedLeft },
+            { left: BAR_END, width: unusedRight }
+          ];
+          STRONG_CENTER = (strongZone.left + strongZone.width / 2) / 100;
+          return;
+        }
+      }
+
+      const ENEMY_TYPES = [
+        { id: "null", name: "Nimbo", glyph: "∅", hp: 34, attack: 6, accuracy: 38, color: CYAN },
+        { id: "closure", name: "Bral", glyph: "{}", hp: 42, attack: 6, accuracy: 48, color: PURPLE },
+        { id: "promise", name: "Luma", glyph: "…", hp: 46, attack: 7, accuracy: 58, color: AMBER },
+        { id: "race", name: "Vortice", glyph: "↯", hp: 50, attack: 7, accuracy: 68, color: ROSE }
+      ];
+
+      const BOSS = { id: "loop", name: "Nudo", glyph: "∞", hp: 96, attack: 9, accuracy: 82, color: "#f472b6" };
+
+      const RELICS = [
+        { id: "perfect_edge", name: "Filo", desc: "+4 con fuerte.", color: CYAN },
+        { id: "guard_reinforced", name: "Escudo", desc: "Guardia más fuerte.", color: GREEN },
+        { id: "second_wind", name: "Rebrote", desc: "Una oportunidad extra.", color: ROSE },
+        { id: "vampire", name: "Sangre", desc: "Cura al atacar.", color: "#f472b6" }
+      ];
+
+      const state = {
+        screen: "title",
+        phase: "idle",
+        floor: 1,
+        round: 1,
+        player: freshPlayer(),
+        enemy: null,
+        playerTiming: null,
+        enemyTiming: null,
+        playerGuarding: false,
+        enemyGuarding: false,
+        turnHint: "Duelo en vivo",
+        playerFeedback: { text: "", sub: "", tone: "cyan", pulse: false },
+        enemyFeedback: { text: "", sub: "", tone: "amber", pulse: false },
+        log: [],
+        rewards: [],
+        stats: freshStats(),
+        secondWindUsed: false,
+        rewardReadyAt: 0,
+        raf: 0,
+        timeout: 0
+      };
+
+      let lastPlayerTap = 0;
+
+      function freshPlayer() {
+        return { hp: 80, maxHp: 80, might: 0, relics: [] };
+      }
+
+      function freshStats() {
+        return { strong: 0, normal: 0, guards: 0, failures: 0, damage: 0, floors: 0 };
+      }
+
+      function shuffle(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function makeEnemy(floor) {
+        if (floor >= 5) {
+          return Object.assign({}, BOSS, { maxHp: BOSS.hp, hp: BOSS.hp });
+        }
+        const base = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
+        const hp = base.hp + (floor - 1) * 6;
+        const attack = base.attack + (floor - 1);
+        const accuracy = Math.min(90, base.accuracy + (floor - 1) * 2);
+        return Object.assign({}, base, { maxHp: hp, hp, attack, accuracy });
+      }
+
+      function hasRelic(id) {
+        return state.player.relics.includes(id);
+      }
+
+      function actionFromPosition(pos) {
+        const percent = pos * 100;
+        const zone = ZONES.find(item => percent >= item.left && percent < item.left + item.width);
+        return zone ? zone.action : "fail";
+      }
+
+      function sampleEnemyPosition(accuracy) {
+        let u = 0;
+        let v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        const normal = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        const spread = Math.max(0.07, 0.32 - accuracy * 0.0024);
+        return Math.max(BAR_START / 100, Math.min(BAR_END / 100, STRONG_CENTER + normal * spread));
+      }
+
+      function buildRewards(player) {
+        const available = RELICS.filter(relic => !player.relics.includes(relic.id));
+        const options = [];
+        if (available.length > 0) {
+          const relic = available[Math.floor(Math.random() * available.length)];
+          options.push({ kind: "relic", id: relic.id, title: relic.name, desc: relic.desc, color: relic.color });
+        }
+        const extras = shuffle([
+          { kind: "heal", title: "Parche", desc: "Cura 18.", color: GREEN },
+          { kind: "might", title: "Impulso", desc: "+2 de daño.", color: AMBER },
+          { kind: "vitality", title: "Raíz", desc: "+8 de vida.", color: CYAN }
+        ]);
+        options.push.apply(options, extras.slice(0, available.length > 0 ? 2 : 3));
+        return options.slice(0, 3);
+      }
+
+      function clearTimers() {
+        if (state.raf) cancelAnimationFrame(state.raf);
+        if (state.timeout) clearTimeout(state.timeout);
+        state.raf = 0;
+        state.timeout = 0;
+      }
+
+      function playCombatFx(actor, action, hits, death) {
+        const selectorFor = who => who === "player" ? ".player-card .creature-art" : ".enemy-card .creature-art";
+        const actorElement = app.querySelector(selectorFor(actor));
+        const type = action === "strong" || action === "normal" ? "attack" : action;
+        if (actorElement && type) actorElement.classList.add(`fx-${type}`);
+        (hits || []).forEach(who => {
+          const element = app.querySelector(selectorFor(who));
+          if (element) element.classList.add("fx-hit");
+        });
+        if (death) {
+          const element = app.querySelector(selectorFor(death));
+          if (element) {
+            element.classList.remove("fx-attack", "fx-hit", "fx-guard", "fx-fail");
+            element.classList.add("fx-dead");
+          }
+        }
+      }
+
+      function makePlayerTiming() {
+        return { pos: BAR_START / 100, started: performance.now() };
+      }
+
+      function makeEnemyTiming() {
+        return {
+          pos: BAR_START / 100,
+          target: sampleEnemyPosition(state.enemy.accuracy),
+          started: performance.now() + randomBetween(ENEMY_START_MIN_MS, ENEMY_START_MAX_MS),
+          duration: randomBetween(ENEMY_DURATION_MIN_MS, ENEMY_DURATION_MAX_MS),
+          resolved: false
+        };
+      }
+
+      function updateMarker(who) {
+        const timing = who === "player" ? state.playerTiming : state.enemyTiming;
+        const marker = document.getElementById(who === "player" ? "playerMarker" : "enemyMarker");
+        if (!marker || !timing) return;
+        if (marker.tagName && marker.tagName.toLowerCase() === "g") {
+          const angle = timing.angle === undefined ? timing.pos * 360 : timing.angle;
+          marker.setAttribute("transform", `rotate(${angle} 120 120)`);
+          return;
+        }
+        marker.style.left = `calc(${timing.pos * 100}% - 2px)`;
+      }
+
+      function updatePlayerTiming(now) {
+        const timing = state.playerTiming;
+        if (!timing) return;
+        const cycle = ((now - timing.started) / PLAYER_CYCLE_MS) % 2;
+        const progress = cycle <= 1 ? cycle : 2 - cycle;
+        timing.pos = (BAR_START + progress * (BAR_END - BAR_START)) / 100;
+        updateMarker("player");
+      }
+
+      function updateEnemyTiming(now) {
+        const timing = state.enemyTiming;
+        if (!timing || timing.resolved) return;
+        if (now < timing.started) {
+          timing.pos = BAR_START / 100;
+          updateMarker("enemy");
+          return;
+        }
+        const targetProgress = Math.max(0, Math.min(1, (timing.target * 100 - BAR_START) / (BAR_END - BAR_START)));
+        const progress = Math.min(1, (now - timing.started) / timing.duration);
+        timing.pos = (BAR_START + progress * (BAR_END - BAR_START)) / 100;
+        updateMarker("enemy");
+        if (progress >= targetProgress) {
+          timing.pos = timing.target;
+          timing.resolved = true;
+          updateMarker("enemy");
+          resolveEnemyAction(actionFromPosition(timing.pos));
+        }
+      }
+
+      function combatTick(now) {
+        if (state.screen !== "combat" || state.phase !== "live") {
+          state.raf = 0;
+          return;
+        }
+        updatePlayerTiming(now);
+        updateEnemyTiming(now);
+        if (state.screen === "combat" && state.phase === "live") {
+          state.raf = requestAnimationFrame(combatTick);
+        }
+      }
+
+      function startCombatLoop() {
+        if (state.raf) cancelAnimationFrame(state.raf);
+        state.raf = requestAnimationFrame(combatTick);
+      }
+
+      function startRun() {
+        clearTimers();
+        lastPlayerTap = 0;
+        state.player = freshPlayer();
+        state.stats = freshStats();
+        state.secondWindUsed = false;
+        state.rewardReadyAt = 0;
+        state.rewards = [];
+        state.log = [];
+        startCombat(1);
+      }
+
+      function startCombat(floor) {
+        clearTimers();
+        state.screen = "combat";
+        state.floor = floor;
+        state.round = 0;
+        state.enemy = makeEnemy(floor);
+        makeBarLayout();
+        state.playerGuarding = false;
+        state.enemyGuarding = false;
+        state.phase = "live";
+        state.turnHint = "Duelo en vivo";
+        state.playerTiming = makePlayerTiming();
+        state.enemyTiming = makeEnemyTiming();
+        state.playerFeedback = { text: "", sub: "", tone: "cyan", pulse: false };
+        state.enemyFeedback = { text: "", sub: "", tone: "amber", pulse: false };
+        state.log = [`${state.enemy.name} aparece`];
+        render();
+        startCombatLoop();
+      }
+
+      function handlePlayerTap() {
+        if (state.screen !== "combat" || state.phase !== "live" || !state.playerTiming) return;
+        const now = performance.now();
+        if (now - lastPlayerTap < PLAYER_TAP_COOLDOWN_MS) return;
+        lastPlayerTap = now;
+        resolvePlayerAction(actionFromPosition(state.playerTiming.pos));
+      }
+
+      function resolvePlayerAction(action) {
+        if (state.screen !== "combat" || state.phase !== "live") return;
+        state.round += 1;
+        const meta = ACTION_META[action];
+        const enemyWasGuarding = state.enemyGuarding;
+        const isAttack = action === "strong" || action === "normal";
+        let damage = 0;
+        let healed = 0;
+
+        // Cada tap cancela la guardia anterior; una nueva guardia se reactiva abajo.
+        state.playerGuarding = action === "guard";
+        if (isAttack) {
+          let base = (action === "strong" ? 18 : 9) + state.player.might;
+          if (action === "strong" && hasRelic("perfect_edge")) base += 4;
+          damage = enemyWasGuarding ? Math.round(base * 0.5) : base;
+          state.enemy.hp = Math.max(0, state.enemy.hp - damage);
+          state.stats.damage += damage;
+          if (enemyWasGuarding) state.enemyGuarding = false;
+          if (damage > 0 && hasRelic("vampire")) {
+            const before = state.player.hp;
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+            healed = state.player.hp - before;
+          }
+        }
+
+        if (action === "strong") state.stats.strong += 1;
+        else if (action === "normal") state.stats.normal += 1;
+        else if (action === "guard") state.stats.guards += 1;
+        else state.stats.failures += 1;
+
+        state.playerFeedback.pulse = false;
+        state.enemyFeedback.pulse = false;
+        let sub = "Sin acción";
+        if (isAttack) {
+          sub = damage > 0 ? (enemyWasGuarding ? "Bloqueado" : "Impacto") : "Sin daño";
+          if (healed > 0) sub += ` · +${healed} vida`;
+        } else if (action === "guard") {
+          sub = "Activa hasta tu próximo tap o golpe";
+        }
+        const amount = damage > 0 ? ` · ${damage} daño` : "";
+        state.playerFeedback = {
+          text: `${ZONE_SYMBOLS[action]} ${meta.label}${amount}`,
+          sub,
+          tone: meta.tone,
+          pulse: true,
+          float: damage > 0 ? `−${damage}` : ""
+        };
+        state.log.push(`P${state.round} · TÚ · ${meta.label}${damage ? ` · ${damage} daño` : ""}`);
+        state.log = state.log.slice(-8);
+
+        const hits = damage > 0 ? ["enemy"] : [];
+        if (state.enemy.hp <= 0) {
+          winCombat({ actor: "player", action, hits });
+          return;
+        }
+
+        render();
+        playCombatFx("player", action, hits, null);
+        if (navigator.vibrate) navigator.vibrate(action === "strong" ? [12, 24, 18] : 18);
+      }
+
+      function resolveEnemyAction(action) {
+        if (state.screen !== "combat" || state.phase !== "live") return;
+        state.round += 1;
+        const meta = ACTION_META[action];
+        const playerWasGuarding = state.playerGuarding;
+        const isAttack = action === "strong" || action === "normal";
+        let damage = 0;
+        let reflected = 0;
+
+        // El próximo tap del enemigo cancela su guardia anterior.
+        state.enemyGuarding = action === "guard";
+        if (isAttack) {
+          const base = action === "strong" ? Math.round(state.enemy.attack * 1.5) : state.enemy.attack;
+          damage = playerWasGuarding ? Math.round(base * (hasRelic("guard_reinforced") ? 0.1 : 0.25)) : base;
+          state.player.hp = Math.max(0, state.player.hp - damage);
+          if (playerWasGuarding) {
+            reflected = hasRelic("guard_reinforced") ? 6 : 3;
+            state.enemy.hp = Math.max(0, state.enemy.hp - reflected);
+            state.stats.damage += reflected;
+            state.playerGuarding = false;
+          }
+        }
+
+        const hits = [];
+        if (isAttack && damage > 0) hits.push("player");
+        if (reflected > 0) hits.push("enemy");
+
+        state.playerFeedback.pulse = false;
+        state.enemyFeedback.pulse = false;
+        let sub = "Sin acción";
+        if (isAttack) {
+          sub = damage > 0 ? (playerWasGuarding ? "Bloqueado" : "Te toca") : "Sin daño";
+        } else if (action === "guard") {
+          sub = "Activa hasta su próximo tap o golpe";
+        }
+        if (reflected > 0) sub += ` · Reflejo −${reflected}`;
+        const amount = damage > 0 ? ` · −${damage}` : "";
+        state.enemyFeedback = {
+          text: `${ZONE_SYMBOLS[action]} ${meta.label}${amount}`,
+          sub,
+          tone: action === "guard" ? "green" : action === "fail" ? "cyan" : "red",
+          pulse: true,
+          float: damage > 0 ? `−${damage}` : "",
+          reflectedFloat: reflected > 0 ? `−${reflected}` : ""
+        };
+        state.log.push(`P${state.round} · EL · ${meta.label}${damage ? ` · ${damage} recibido` : ""}${reflected ? ` · ${reflected} reflejado` : ""}`);
+        state.log = state.log.slice(-8);
+
+        if (state.enemy.hp <= 0) {
+          winCombat({ actor: "enemy", action, hits });
+          return;
+        }
+
+        let saved = false;
+        if (state.player.hp <= 0 && hasRelic("second_wind") && !state.secondWindUsed) {
+          state.secondWindUsed = true;
+          state.player.hp = 1;
+          saved = true;
+        }
+        if (saved) {
+          state.enemyFeedback.sub = sub + " · Rebrote";
+          state.enemyFeedback.pulse = true;
+          state.playerFeedback = { text: "♥ Rebrote", sub: "Vuelves con 1 vida", tone: "green", pulse: true };
+        }
+
+        if (state.player.hp <= 0) {
+          clearTimers();
+          state.phase = "done";
+          state.turnHint = "Fin del combate";
+          render();
+          playCombatFx("enemy", action, hits, "player");
+          state.timeout = setTimeout(() => {
+            state.timeout = 0;
+            state.screen = "dead";
+            render();
+          }, DEATH_TRANSITION_MS);
+          return;
+        }
+
+        state.enemyTiming = makeEnemyTiming();
+        render();
+        playCombatFx("enemy", action, hits, null);
+      }
+
+      function winCombat(fx) {
+        clearTimers();
+        state.stats.floors = Math.max(state.stats.floors, state.floor);
+        state.phase = "done";
+        state.turnHint = state.floor >= 5 ? "Bucle roto" : "Piso superado";
+        render();
+        if (fx) playCombatFx(fx.actor, fx.action, fx.hits, "enemy");
+        state.timeout = setTimeout(() => {
+          state.timeout = 0;
+          if (state.floor >= 5) {
+            state.screen = "victory";
+          } else {
+            state.rewards = buildRewards(state.player);
+            state.screen = "reward";
+            state.rewardReadyAt = performance.now() + REWARD_TRANSITION_MS;
+          }
+          render();
+        }, DEATH_TRANSITION_MS);
+      }
+
+      function chooseReward(reward) {
+        if (state.screen !== "reward" || !reward || performance.now() < state.rewardReadyAt) return;
+        state.rewardReadyAt = 0;
+        const nextPlayer = Object.assign({}, state.player, { relics: state.player.relics.slice() });
+        if (reward.kind === "relic") nextPlayer.relics.push(reward.id);
+        if (reward.kind === "heal") nextPlayer.hp = Math.min(nextPlayer.maxHp, nextPlayer.hp + 18);
+        if (reward.kind === "might") nextPlayer.might += 2;
+        if (reward.kind === "vitality") {
+          nextPlayer.maxHp += 8;
+          nextPlayer.hp = Math.min(nextPlayer.maxHp, nextPlayer.hp + 8);
+        }
+        state.player = nextPlayer;
+        if (state.floor >= 5) {
+          state.screen = "victory";
+          state.phase = "done";
+          render();
+        } else {
+          startCombat(state.floor + 1);
+        }
+      }
+
+      function toneColor(tone) {
+        if (tone === "green") return GREEN;
+        if (tone === "amber") return AMBER;
+        if (tone === "red") return ROSE;
+        return CYAN;
+      }
+
+      function hpBar(value, max, color) {
+        const pct = Math.max(0, Math.min(100, (value / max) * 100));
+        return `<div class="hp-track"><div class="hp-fill" style="width:${pct}%;background:${color};box-shadow:0 0 10px ${color}66"></div></div>`;
+      }
+
+      function creatureArt(enemy) {
+        const color = enemy.color;
+        const shapes = {
+          null: `<circle cx="70" cy="56" r="34" fill="${color}"/><circle cx="70" cy="56" r="17" fill="#241d3d" opacity=".55"/>`,
+          closure: `<rect x="34" y="24" width="72" height="64" rx="24" fill="${color}"/>`,
+          promise: `<circle cx="70" cy="52" r="30" fill="${color}"/><circle cx="38" cy="78" r="7" fill="${color}" opacity=".65"/><circle cx="22" cy="88" r="4" fill="${color}" opacity=".4"/>`,
+          race: `<path d="M30 78L48 24l22 22 20-22 20 54-42 12z" fill="${color}"/><path d="M70 30l-12 28h18l-10 24" fill="none" stroke="#241d3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
+          loop: `<circle cx="70" cy="55" r="34" fill="none" stroke="${color}" stroke-width="14"/><circle cx="70" cy="55" r="12" fill="${color}"/>`
+        };
+        return `<svg class="creature-art" viewBox="0 0 140 110" role="img" aria-label="${enemy.name}">
+          ${shapes[enemy.id] || shapes.null}
+          <circle cx="58" cy="50" r="5" fill="#241d3d"/><circle cx="82" cy="50" r="5" fill="#241d3d"/>
+          <path d="M60 70q10 8 20 0" fill="none" stroke="#241d3d" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      function playerArt() {
+        return `<svg class="creature-art player-art" viewBox="0 0 140 110" role="img" aria-label="Tú">
+          <path d="M35 82C20 60 28 25 58 20c34-6 54 22 48 52-5 24-25 30-43 26-12-3-22-7-28-16z" fill="${CYAN}"/>
+          <circle cx="57" cy="49" r="5" fill="#241d3d"/><circle cx="83" cy="49" r="5" fill="#241d3d"/>
+          <path d="M60 68q10 8 20 0" fill="none" stroke="#241d3d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M45 20L38 7M91 21l10-12" stroke="${AMBER}" stroke-width="5" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      function accuracyDots(accuracy) {
+        const dots = [0, 1, 2, 3, 4].map(index => `<i class="${index < Math.round(accuracy / 20) ? "on" : ""}"></i>`).join("");
+        return `<span class="accuracy-dots" role="img" aria-label="Precisión ${accuracy}%">${dots}</span>`;
+      }
+
+      function relicDots(player) {
+        return player.relics.map(id => {
+          const relic = RELICS.find(item => item.id === id);
+          return relic ? `<i class="relic-dot" style="--accent:${relic.color}" title="${relic.name}"></i>` : "";
+        }).join("");
+      }
+
+      function rewardSymbol(reward) {
+        if (reward.kind === "heal" || reward.id === "vampire") return "♥";
+        if (reward.kind === "might") return "✦";
+        if (reward.kind === "vitality") return "●";
+        if (reward.id === "guard_reinforced") return "◆";
+        if (reward.id === "second_wind") return "↻";
+        return "✦";
+      }
+
+      function polarPoint(radius, percent) {
+        const angle = (percent * 3.6 - 90) * Math.PI / 180;
+        return {
+          x: 120 + radius * Math.cos(angle),
+          y: 120 + radius * Math.sin(angle)
+        };
+      }
+
+      function ringArc(start, end, radius) {
+        const from = polarPoint(radius, start);
+        const to = polarPoint(radius, end);
+        const large = end - start > 50 ? 1 : 0;
+        return `M ${from.x.toFixed(2)} ${from.y.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${to.x.toFixed(2)} ${to.y.toFixed(2)}`;
+      }
+
+      function clockRotation(who) {
+        const strongZone = ZONES.find(zone => zone.action === "strong");
+        const strongCenter = strongZone ? strongZone.left + strongZone.width / 2 : STRONG_CENTER * 100;
+        const enemyRotation = 180 - strongCenter * 3.6;
+        const rotation = who === "player" ? enemyRotation + 180 : enemyRotation;
+        const normalized = ((rotation % 360) + 360) % 360;
+        return Math.round(normalized * 100) / 100;
+      }
+
+      function renderAvatarCombatant(who) {
+        const isPlayer = who === "player";
+        const enemy = state.enemy;
+        const player = state.player;
+        const hp = isPlayer ? player.hp : enemy.hp;
+        const maxHp = isPlayer ? player.maxHp : enemy.maxHp;
+        const color = isPlayer ? CYAN : enemy.color;
+        const name = isPlayer ? "Tú" : enemy.name;
+        const guarding = isPlayer ? state.playerGuarding : state.enemyGuarding;
+        const timing = isPlayer ? state.playerTiming : state.enemyTiming;
+        const feedback = isPlayer ? state.playerFeedback : state.enemyFeedback;
+        const hpRatio = Math.max(0, Math.min(1, hp / maxHp));
+        const hpCircumference = 2 * Math.PI * 108;
+        const hpOffset = hpCircumference * (1 - hpRatio);
+        const angle = timing ? (timing.angle === undefined ? timing.pos * 360 : timing.angle) : 0;
+        const faceRotation = clockRotation(who);
+        const sectors = ZONES.map(zone => `
+          <path class="clock-sector" data-action="${zone.action}" d="${ringArc(zone.left, zone.left + zone.width, 80)}" style="stroke:${ZONE_COLORS[zone.action]}"></path>`).join("");
+        const playerProps = isPlayer && state.phase === "live"
+          ? 'data-player-bar role="button" tabindex="0" aria-label="Pulsa tu reloj de acción"'
+          : "";
+        const floats = [];
+        if (isPlayer) {
+          if (state.enemyFeedback.pulse && state.enemyFeedback.float) {
+            floats.push(`<span class="avatar-float">${state.enemyFeedback.float}</span>`);
+          }
+        } else {
+          if (state.playerFeedback.pulse && state.playerFeedback.float) {
+            floats.push(`<span class="avatar-float">${state.playerFeedback.float}</span>`);
+          }
+          if (state.enemyFeedback.pulse && state.enemyFeedback.reflectedFloat) {
+            floats.push(`<span class="avatar-float reflected">${state.enemyFeedback.reflectedFloat}</span>`);
+          }
+        }
+        const lastResult = feedback.text
+          ? `<div class="avatar-last" style="color:${toneColor(feedback.tone)}" title="${feedback.sub}">${feedback.text}</div>`
+          : `<div class="avatar-last" aria-hidden="true"></div>`;
+        return `
+          <div class="combatant ${isPlayer ? "player-card" : "enemy-card"}" style="--accent:${color}" aria-label="${name}, vida ${hp} de ${maxHp}">
+            <div class="avatar-stage creature-row" ${playerProps}>
+              <svg class="avatar-rings" viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="hp-ring-bg" cx="120" cy="120" r="108"></circle>
+                <circle class="hp-ring" cx="120" cy="120" r="108" transform="rotate(-90 120 120)" style="stroke:${color};stroke-dasharray:${hpCircumference};stroke-dashoffset:${hpOffset}"></circle>
+                <circle class="clock-ring-bg" cx="120" cy="120" r="80"></circle>
+                <g class="clock-face" transform="rotate(${faceRotation} 120 120)">
+                  ${sectors}
+                  ${guarding ? '<circle class="guard-halo" cx="120" cy="120" r="94"></circle>' : ""}
+                  <g id="${isPlayer ? "playerMarker" : "enemyMarker"}" class="clock-hand" transform="rotate(${angle} 120 120)">
+                    <line x1="120" y1="120" x2="120" y2="38" style="stroke:${color}"></line>
+                    <circle cx="120" cy="40" r="5" style="fill:${color}"></circle>
+                  </g>
+                </g>
+              </svg>
+              <div class="avatar-art-wrap">${isPlayer ? playerArt() : creatureArt(enemy)}</div>
+              ${floats.join("")}
+            </div>
+            <div class="avatar-caption">
+              <span class="avatar-name">${name}</span>
+              <span class="avatar-state">${guarding ? "◆ Guardia" : isPlayer ? "●" : "↻"}</span>
+            </div>
+            ${lastResult}
+          </div>`;
+      }
+
+      function renderEnemyCard() {
+        return renderAvatarCombatant("enemy");
+      }
+
+      function renderPlayerCard() {
+        return renderAvatarCombatant("player");
+      }
+
+      function renderArenaPulse() {
+        const live = state.phase === "live";
+        const label = live ? "EN VIVO" : (state.turnHint === "Duelo en vivo" ? "PAUSA" : state.turnHint.toUpperCase());
+        return `<div class="arena-pulse" aria-label="${live ? "Duelo en vivo" : label}"><i></i><span>${label}</span><i></i></div>`;
+      }
+
+      function renderTitle() {
+        return `
+          <section class="screen title-screen">
+            <div class="title-hero">
+              <div class="hero-art">${playerArt()}<span class="hero-vs">↔</span>${creatureArt(BOSS)}</div>
+              <div class="eyebrow">Un duel de compás</div>
+              <h1>PULSO</h1>
+              <p class="lead">Lee el reloj. Elige tu momento. Rompe el bucle.</p>
+            </div>
+            <div class="zone-legend" aria-label="Leyenda de acciones">
+              <span><b style="color:${AMBER}">${ZONE_SYMBOLS.strong}</b>Fuerte</span>
+              <span><b style="color:${CYAN}">${ZONE_SYMBOLS.normal}</b>Normal</span>
+              <span><b style="color:${GREEN}">${ZONE_SYMBOLS.guard}</b>Guardia</span>
+              <span><b style="color:${ROSE}">${ZONE_SYMBOLS.fail}</b>Fallo</span>
+            </div>
+            <div class="rules">
+              <div class="rule panel"><strong>◆</strong><div><b>Guardia.</b> Dura hasta tu próximo tap o golpe.</div></div>
+              <div class="rule panel"><strong>↔</strong><div><b>En vivo.</b> Tú y el enemigo pulsan sin turnos.</div></div>
+            </div>
+            <button class="primary-button" data-command="start">Jugar <span>→</span></button>
+            <p class="fine">Tú pulsas. Él también.</p>
+          </section>`;
+      }
+
+      function renderCombat() {
+        const floors = [1, 2, 3, 4, 5].map(node => `<i class="${node <= state.floor ? "on" : ""}"></i>`).join("");
+        return `
+          <section class="screen combat-screen arena-screen">
+            <header class="arena-topbar">
+              <span class="arena-brand">PULSO</span>
+              <button class="arena-restart" data-command="restart" aria-label="Reiniciar partida">↻</button>
+            </header>
+            <div class="arena-floors" aria-label="Progreso">${floors}</div>
+            <div class="arena-field">
+              ${renderEnemyCard()}
+              ${renderArenaPulse()}
+              ${renderPlayerCard()}
+            </div>
+          </section>`;
+      }
+
+      function renderReward() {
+        const cards = state.rewards.map((reward, index) => `
+          <button class="reward-card" data-reward="${index}" style="--accent:${reward.color};border-color:${reward.color}66" aria-label="Elegir ${reward.title}">
+            <span class="reward-icon" aria-hidden="true">${rewardSymbol(reward)}</span>
+            <strong>${reward.title}</strong>
+            <p>${reward.desc}</p>
+            <span class="choose" aria-hidden="true">→</span>
+          </button>`).join("");
+        return `
+          <section class="screen reward-screen">
+            <div><div class="eyebrow success">Piso superado</div><h2>Elige un regalo</h2><p class="lead">Una mejora para seguir.</p></div>
+            <div class="reward-grid">${cards}</div>
+            <div class="reward-footer">${playerArt()}${hpBar(state.player.hp, state.player.maxHp, CYAN)}</div>
+          </section>`;
+      }
+
+      function renderEnd(victory) {
+        const score = state.floor * 100 + state.stats.strong * 15 + Math.max(0, state.player.hp) * 2 + (victory ? 500 : 0);
+        const art = victory ? `<div class="end-orb">✦</div>` : creatureArt(state.enemy || BOSS);
+        return `
+          <section class="screen end-screen">
+            <div class="end-art">${art}</div>
+            <div>
+              <div class="eyebrow ${victory ? "warning" : "danger"}">${victory ? "Bucle roto" : "Partida terminada"}</div>
+              <h2>${victory ? "Lo lograste" : "El compás te venció"}</h2>
+              <p class="lead">${victory ? "Has atravesado todos los pisos." : "Otra vez, con otro ritmo."}</p>
+            </div>
+            <div class="stats">
+              <div class="stat panel" title="Puntos"><span>✦</span><strong>${score}</strong></div>
+              <div class="stat panel" title="Daño"><span>◆</span><strong>${state.stats.damage}</strong></div>
+              <div class="stat panel" title="Fuertes"><span>●</span><strong>${state.stats.strong}</strong></div>
+              <div class="stat panel" title="Vida final"><span>♥</span><strong>${Math.max(0, state.player.hp)}</strong></div>
+            </div>
+            <button class="primary-button" data-command="start">${victory ? "Otra partida" : "Otra vez"} <span>→</span></button>
+          </section>`;
+      }
+
+      function render() {
+        if (state.screen === "title") app.innerHTML = renderTitle();
+        else if (state.screen === "combat") app.innerHTML = renderCombat();
+        else if (state.screen === "reward") app.innerHTML = renderReward();
+        else if (state.screen === "dead") app.innerHTML = renderEnd(false);
+        else app.innerHTML = renderEnd(true);
+      }
+
+      app.addEventListener("pointerdown", event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const bar = target.closest("[data-player-bar]");
+        if (!bar) return;
+        event.preventDefault();
+        handlePlayerTap();
+      });
+
+      app.addEventListener("click", event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const playerBar = target.closest("[data-player-bar]");
+        if (playerBar) {
+          if (event.detail === 0) handlePlayerTap();
+          return;
+        }
+        const commandButton = target.closest("[data-command]");
+        if (commandButton) {
+          const command = commandButton.dataset.command;
+          if (command === "start" || command === "restart") startRun();
+          return;
+        }
+        const rewardButton = target.closest("[data-reward]");
+        if (rewardButton) chooseReward(state.rewards[Number(rewardButton.dataset.reward)]);
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.repeat) return;
+        if (state.screen === "title" && event.code === "Enter") {
+          event.preventDefault();
+          startRun();
+          return;
+        }
+        if (state.screen === "combat" && state.phase === "live" && (event.code === "Space" || event.code === "Enter")) {
+          event.preventDefault();
+          handlePlayerTap();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
