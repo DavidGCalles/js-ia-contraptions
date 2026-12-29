@@ -4,3 +4,4 @@ Catálogo de casos de estudio en forma de juegos de navegador y generados sin di
 ## Juegos
 
 - [PULSO](pulso.html)
+- [DEVORADOR](devorador.html)
